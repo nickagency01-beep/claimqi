@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ClaimIQ — Enterprise RCM Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'IBM Plex Sans', sans-serif; background: #0a0e1a; color: #e4e7ee; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0a0e1a; }
+  ::-webkit-scrollbar-thumb { background: #1e2536; border-radius: 3px; }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+  .serif { font-family: 'IBM Plex Serif', serif; }
+  input, select, textarea, button { font-family: inherit; }
+  a { text-decoration: none; color: inherit; }
+
+  /* AUTH SCREEN */
+  #auth-screen {
+    position: fixed; inset: 0; background: #0a0e1a;
+    display: flex; align-items: center; justify-content: center; z-index: 1000;
+  }
+  .auth-card {
+    background: #11172a; border: 1px solid #1e2640; border-radius: 10px;
+    padding: 40px; width: 400px;
+  }
+  .auth-logo { display: flex; align-items: center; gap: 10; margin-bottom: 32px; }
+  .auth-logo-mark {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: linear-gradient(135deg, #d4a574, #8a6d4a);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; color: #1a1208;
+  }
+  .auth-title { font-family: 'IBM Plex Serif', serif; font-size: 20px; font-weight: 600; }
+  .auth-subtitle { font-size: 12px; color: #8892a8; margin-top: 2px; }
+  .auth-label { font-size: 11px; color: #8892a8; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; display: block; }
+  .auth-input {
+    width: 100%; background: #0a0e1a; border: 1px solid #1e2640; color: #e4e7ee;
+    padding: 10px 12px; font-size: 13px; border-radius: 5px; outline: none;
+    transition: border-color 0.15s;
+  }
+  .auth-input:focus { border-color: #d4a574; }
+  .auth-field { margin-bottom: 18px; }
+  .auth-btn {
+    width: 100%; background: #d4a574; color: #1a1208; border: none;
+    padding: 11px; font-size: 13px; font-weight: 700; border-radius: 5px;
+    cursor: pointer; transition: opacity 0.15s; margin-top: 8px;
+  }
+  .auth-btn:hover { opacity: 0.9; }
+  .auth-error { font-size: 12px; color: #f87171; margin-top: 10px; text-align: center; display: none; }
+  .auth-demo { font-size: 11px; color: #5a6478; margin-top: 16px; text-align: center; }
+  .auth-demo b { color: #8892a8; }
+
+  /* API KEY BANNER */
+  #apikey-banner {
+    background: #1a1208; border-bottom: 1px solid #8a6d4a;
+    padding: 8px 24px; font-size: 12px; color: #d4a574;
+    display: flex; align-items: center; gap: 12;
+  }
+  #apikey-input {
+    background: transparent; border: none; border-bottom: 1px solid #8a6d4a;
+    color: #d4a574; font-size: 12px; font-family: 'IBM Plex Mono', monospace;
+    outline: none; width: 340px; padding: 2px 4px;
+  }
+  #apikey-save {
+    background: #d4a574; color: #1a1208; border: none; padding: 4px 10px;
+    font-size: 11px; font-weight: 700; border-radius: 3px; cursor: pointer;
+  }
+
+  /* TOP NAV */
+  #topnav {
+    background: #11172a; border-bottom: 1px solid #1e2640;
+    padding: 0 24px; height: 56px; display: flex; align-items: center;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-brand { display: flex; align-items: center; gap: 10px; margin-right: 40px; }
+  .nav-mark {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: linear-gradient(135deg, #d4a574, #8a6d4a);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px; color: #1a1208; flex-shrink: 0;
+  }
+  .nav-name { font-family: 'IBM Plex Serif', serif; font-size: 17px; font-weight: 600; }
+  .nav-badge {
+    font-size: 10px; padding: 2px 6px; border: 1px solid #2a3352;
+    border-radius: 3px; color: #8892a8; letter-spacing: 0.05em; margin-left: 4px;
+  }
+  .nav-links { display: flex; gap: 4px; flex: 1; }
+  .nav-link {
+    display: flex; align-items: center; gap: 7px;
+    padding: 8px 14px; font-size: 13px; font-weight: 500;
+    color: #8892a8; border-radius: 6px; cursor: pointer;
+    border-bottom: 2px solid transparent; transition: all 0.15s;
+  }
+  .nav-link:hover { color: #e4e7ee; }
+  .nav-link.active { color: #e4e7ee; background: #161d33; border-bottom-color: #d4a574; }
+  .nav-right { display: flex; align-items: center; gap: 16px; }
+  .nav-search-wrap { position: relative; }
+  .nav-search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #5a6478; pointer-events: none; }
+  .nav-search {
+    background: #0a0e1a; border: 1px solid #1e2640; color: #e4e7ee;
+    padding: 7px 10px 7px 32px; font-size: 12px; border-radius: 5px; width: 220px; outline: none;
+  }
+  .nav-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, #3b4a6b, #1e2640);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .nav-logout {
+    font-size: 11px; color: #5a6478; cursor: pointer; padding: 4px 8px;
+    border: 1px solid #1e2640; border-radius: 4px;
+  }
+  .nav-logout:hover { color: #f87171; border-color: #f87171; }
+
+  /* SUBBAR */
+  #subbar {
+    background: #0a0e1a; border-bottom: 1px solid #1e2640;
+    padding: 10px 24px; display: flex; align-items: center; gap: 20px; font-size: 12px;
+  }
+  .subbar-breadcrumb { display: flex; align-items: center; gap: 6px; color: #8892a8; }
+  .subbar-breadcrumb .hospital { color: #e4e7ee; }
+  select.filter-select {
+    background: #11172a; border: 1px solid #1e2640; color: #e4e7ee;
+    padding: 4px 8px; font-size: 12px; border-radius: 4px; outline: none;
+  }
+
+  /* PANELS */
+  .panel {
+    background: #11172a; border: 1px solid #1e2640; border-radius: 6px;
+  }
+  .panel-header {
+    padding: 12px 16px; border-bottom: 1px solid #1e2640;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-title {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: #8892a8;
+  }
+
+  /* BUTTONS */
+  .btn-primary {
+    background: #d4a574; color: #1a1208; border: none;
+    padding: 9px 16px; font-size: 12px; font-weight: 600; border-radius: 4px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary {
+    background: transparent; color: #8892a8; border: 1px solid #1e2640;
+    padding: 9px 16px; font-size: 12px; font-weight: 500; border-radius: 4px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { border-color: #2a3352; color: #e4e7ee; }
+  .btn-ai {
+    background: transparent; border: 1px solid #8a6d4a; color: #d4a574;
+    padding: 4px 10px; font-size: 11px; font-weight: 600; border-radius: 4px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .btn-ai:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* PAGES */
+  .page { display: none; padding: 20px 24px; }
+  .page.active { display: block; }
+
+  /* KPI GRID */
+  .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi-card { background: #11172a; border: 1px solid #1e2640; padding: 14px; border-radius: 6px; }
+  .kpi-label { font-size: 11px; color: #8892a8; font-weight: 500; letter-spacing: 0.03em; text-transform: uppercase; margin-bottom: 10px; }
+  .kpi-value { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+  .kpi-meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; }
+  .kpi-target { color: #5a6478; }
+  .kpi-delta-good { color: #4ade80; font-weight: 600; }
+  .kpi-delta-bad { color: #f87171; font-weight: 600; }
+
+  /* NL BAR */
+  .nl-bar {
+    background: linear-gradient(135deg, #11172a, #161d33);
+    border: 1px solid #1e2640; border-radius: 6px; padding: 14px;
+    margin-bottom: 20px; display: flex; align-items: center; gap: 10px;
+  }
+  .nl-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: #e4e7ee; font-size: 13px;
+  }
+  .nl-input::placeholder { color: #5a6478; }
+  .nl-answer {
+    background: #11172a; border: 1px solid #8a6d4a; border-radius: 6px;
+    padding: 14px; margin-bottom: 20px; font-size: 13px; line-height: 1.6;
+    white-space: pre-wrap; display: none;
+  }
+
+  /* CHARTS (pure CSS bars) */
+  .bar-chart { display: flex; gap: 8px; align-items: flex-end; height: 140px; padding: 0 4px; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+  .bar-group { display: flex; gap: 3px; align-items: flex-end; width: 100%; }
+  .bar-seg { border-radius: 2px 2px 0 0; transition: opacity 0.2s; cursor: default; min-width: 8px; }
+  .bar-seg:hover { opacity: 0.8; }
+  .bar-label { font-size: 10px; color: #5a6478; }
+
+  /* AR AGING */
+  .aging-row { margin-bottom: 14px; }
+  .aging-meta { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; }
+  .aging-track { height: 6px; background: #0a0e1a; border-radius: 3px; overflow: hidden; }
+  .aging-fill { height: 100%; border-radius: 3px; transition: width 0.6s; }
+  .aging-pct { font-size: 10px; color: #5a6478; margin-top: 3px; }
+
+  /* TPA TABLE */
+  .tpa-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .tpa-table th { padding: 10px 14px; text-align: left; font-weight: 600; font-size: 10px; color: #5a6478; letter-spacing: 0.05em; text-transform: uppercase; }
+  .tpa-table td { padding: 12px 14px; border-top: 1px solid #1e2640; }
+  .health-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+  /* ACTION QUEUE */
+  .action-item { padding: 11px 14px; display: flex; gap: 12px; cursor: pointer; transition: background 0.15s; }
+  .action-item:not(:last-child) { border-bottom: 1px solid #1e2640; }
+  .action-item:hover { background: #161d33; }
+  .action-icon { width: 28px; height: 28px; border-radius: 5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; }
+  .action-title { font-size: 12px; font-weight: 500; margin-bottom: 2px; }
+  .action-sub { font-size: 11px; color: #5a6478; }
+
+  /* PRIOR AUTH */
+  #page-priorauth { padding: 0; display: none; }
+  #page-priorauth.active { display: grid; grid-template-columns: 280px 1fr 340px; height: calc(100vh - 112px); }
+  .patient-list { border-right: 1px solid #1e2640; overflow-y: auto; background: #11172a; }
+  .patient-item { padding: 12px 16px; border-bottom: 1px solid #1e2640; cursor: pointer; transition: background 0.15s; border-left: 2px solid transparent; }
+  .patient-item:hover { background: #161d33; }
+  .patient-item.active { background: #161d33; border-left-color: #d4a574; }
+  .patient-name { font-size: 13px; font-weight: 500; }
+  .patient-uhid { font-size: 10.5px; color: #5a6478; margin: 3px 0; }
+  .patient-meta { display: flex; justify-content: space-between; align-items: center; }
+  .sla-badge { font-size: 10px; padding: 2px 6px; border-radius: 3px; background: rgba(251,191,36,0.13); color: #fbbf24; }
+  .auth-main { overflow-y: auto; padding: 20px; }
+  .tpa-chat { border-left: 1px solid #1e2640; background: #11172a; display: flex; flex-direction: column; overflow: hidden; }
+  .tpa-chat-messages { flex: 1; overflow-y: auto; padding: 16px; }
+  .chat-msg { margin-bottom: 12px; padding: 10px; border-radius: 5px; }
+  .chat-msg.tpa { background: #0a0e1a; border-left: 2px solid #60a5fa; }
+  .chat-msg.hospital { background: rgba(212,165,116,0.08); border-left: 2px solid #d4a574; }
+  .chat-from { font-size: 11px; font-weight: 600; margin-bottom: 4px; }
+  .chat-from.tpa { color: #60a5fa; }
+  .chat-from.hospital { color: #d4a574; }
+  .chat-text { font-size: 12px; line-height: 1.5; }
+  .chat-time { font-size: 10px; color: #5a6478; float: right; }
+  .tpa-reply { padding: 12px; border-top: 1px solid #1e2640; position: sticky; bottom: 0; background: #11172a; }
+
+  /* DENIALS */
+  .denial-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: #11172a; border: 1px solid #1e2640; border-radius: 6px; padding: 16px; }
+  .stat-label { font-size: 11px; color: #8892a8; font-weight: 500; letter-spacing: 0.03em; text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .stat-value { font-size: 22px; font-weight: 600; }
+  .stat-sub { font-size: 10px; color: #5a6478; margin-top: 4px; }
+
+  /* KANBAN */
+  .kanban { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px; }
+  .kanban-col { background: #11172a; border: 1px solid #1e2640; border-radius: 6px; min-height: 300px; }
+  .kanban-header { padding: 10px 12px; border-bottom: 1px solid #1e2640; display: flex; justify-content: space-between; align-items: center; }
+  .kanban-stage { font-size: 11px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: #8892a8; }
+  .kanban-count { font-size: 11px; color: #5a6478; }
+  .claim-card { background: #161d33; border: 1px solid #1e2640; border-radius: 5px; padding: 10px; margin: 8px; cursor: pointer; transition: border-color 0.15s; }
+  .claim-card:hover { border-color: #2a3352; }
+  .claim-id { font-size: 10px; color: #5a6478; margin-bottom: 4px; }
+  .claim-patient { font-size: 12px; font-weight: 500; margin-bottom: 4px; }
+  .claim-tpa { font-size: 10px; color: #8892a8; margin-bottom: 6px; }
+  .claim-footer { display: flex; justify-content: space-between; align-items: center; }
+  .claim-amount { font-size: 12px; font-weight: 600; color: #d4a574; }
+
+  /* APPEAL WORKSPACE */
+  .appeal-workspace { display: grid; grid-template-columns: 1fr 1.2fr; gap: 12px; }
+  .denial-detail { background: #11172a; border: 1px solid #1e2640; border-radius: 6px; }
+  .denial-reason-box { padding: 12px; background: #0a0e1a; border-radius: 5px; margin-bottom: 12px; border-left: 2px solid #f87171; }
+  .precedent-box { padding: 12px; background: rgba(212,165,116,0.07); border-radius: 5px; border-left: 2px solid #d4a574; }
+  .appeal-composer { background: #11172a; border: 1px solid #1e2640; border-radius: 6px; }
+  .appeal-textarea {
+    width: 100%; min-height: 300px; background: #0a0e1a;
+    border: 1px solid #1e2640; color: #e4e7ee;
+    padding: 14px; font-size: 12.5px; line-height: 1.6; border-radius: 4px;
+    font-family: 'IBM Plex Serif', serif; outline: none; resize: vertical;
+  }
+
+  /* CSV UPLOAD */
+  .upload-zone {
+    border: 2px dashed #1e2640; border-radius: 8px; padding: 40px;
+    text-align: center; cursor: pointer; transition: all 0.2s;
+  }
+  .upload-zone:hover, .upload-zone.dragover { border-color: #d4a574; background: rgba(212,165,116,0.04); }
+  .upload-zone input { display: none; }
+  .upload-icon { font-size: 36px; margin-bottom: 12px; }
+  .upload-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .upload-sub { font-size: 12px; color: #5a6478; }
+  .upload-btn { margin-top: 16px; }
+
+  /* CSV PREVIEW TABLE */
+  .csv-table-wrap { overflow-x: auto; border-radius: 6px; border: 1px solid #1e2640; margin-top: 16px; }
+  .csv-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .csv-table th { padding: 10px 12px; background: #0a0e1a; font-size: 10px; color: #5a6478; letter-spacing: 0.05em; text-transform: uppercase; text-align: left; border-bottom: 1px solid #1e2640; }
+  .csv-table td { padding: 10px 12px; border-bottom: 1px solid #1e2640; }
+  .csv-table tr:last-child td { border-bottom: none; }
+  .csv-table tr:hover td { background: #161d33; }
+
+  /* STATUS BADGES */
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 3px; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .badge-denied { background: rgba(248,113,113,0.15); color: #f87171; }
+  .badge-approved { background: rgba(74,222,128,0.15); color: #4ade80; }
+  .badge-query { background: rgba(251,191,36,0.15); color: #fbbf24; }
+  .badge-pending { background: rgba(96,165,250,0.15); color: #60a5fa; }
+
+  /* WIN PROB */
+  .win-high { color: #4ade80; }
+  .win-med { color: #fbbf24; }
+  .win-low { color: #f87171; }
+
+  /* FOOTER */
+  #footer {
+    border-top: 1px solid #1e2640; padding: 8px 24px;
+    font-size: 11px; color: #5a6478; display: flex; gap: 20px;
+    background: #11172a; align-items: center;
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; display: inline-block; margin-right: 6px; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+    background: #11172a; border: 1px solid #1e2640; border-radius: 6px;
+    padding: 12px 16px; font-size: 13px; display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+
+  /* LOADING SPINNER */
+  .spinner {
+    width: 14px; height: 14px; border: 2px solid #1e2640;
+    border-top-color: #d4a574; border-radius: 50%;
+    animation: spin 0.7s linear infinite; display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* RESPONSIVE ROWS */
+  .row-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .row-14-1 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* CODE SUGGEST */
+  .code-block { margin-top: 16px; padding: 14px; background: #0a0e1a; border-radius: 6px; border: 1px solid #8a6d4a; }
+  .code-section-title { font-size: 10px; color: #5a6478; margin-bottom: 4px; }
+  .code-row { display: flex; gap: 10px; font-size: 12px; margin-bottom: 3px; }
+  .code-val { color: #d4a574; min-width: 60px; }
+  .code-rate { color: #4ade80; margin-left: auto; }
+
+  /* POLICY ALERT */
+  .policy-alert { padding: 12px 16px; background: #0a0e1a; border-top: 1px solid #1e2640; font-size: 11px; color: #fbbf24; display: flex; align-items: center; gap: 6px; }
+
+  /* DOC CHECKLIST */
+  .doc-row { padding: 12px 16px; display: flex; align-items: center; gap: 12px; border-top: 1px solid #1e2640; }
+  .doc-row:first-child { border-top: none; }
+  .doc-name { flex: 1; font-size: 13px; }
+  .doc-status { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; }
+
+  /* EMPTY STATE */
+  .empty-state { background: #11172a; border: 1px dashed #1e2640; border-radius: 6px; padding: 40px; text-align: center; color: #5a6478; font-size: 13px; }
+
+  /* SECTION SPACING */
+  .mb12 { margin-bottom: 12px; }
+  .mb16 { margin-bottom: 16px; }
+  .mb20 { margin-bottom: 20px; }
+  .p16 { padding: 16px; }
+  .p20 { padding: 20px; }
+  .flex-gap8 { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* CSV upload page layout */
+  #page-upload { display: none; padding: 20px 24px; }
+  #page-upload.active { display: block; }
+</style>
+</head>
+<body>
+
+<!-- ===================== AUTH SCREEN ===================== -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-mark">C</div>
+      <div>
+        <div class="auth-title serif">ClaimIQ</div>
+        <div class="auth-subtitle">Enterprise RCM Platform</div>
+      </div>
+    </div>
+    <div class="auth-field">
+      <label class="auth-label">Hospital Code</label>
+      <input class="auth-input" id="login-hospital" type="text" placeholder="e.g. AASHKA-GJ" value="AASHKA-GJ" />
+    </div>
+    <div class="auth-field">
+      <label class="auth-label">Username</label>
+      <input class="auth-input" id="login-user" type="text" placeholder="your.name@hospital.com" value="admin@aashka.in" />
+    </div>
+    <div class="auth-field">
+      <label class="auth-label">Password</label>
+      <input class="auth-input" id="login-pass" type="password" placeholder="••••••••" value="demo1234" />
+    </div>
+    <button class="auth-btn" onclick="doLogin()">Sign In to ClaimIQ</button>
+    <div class="auth-error" id="login-error">Invalid credentials. Please try again.</div>
+    <div class="auth-demo">Demo: hospital <b>AASHKA-GJ</b> · user <b>admin@aashka.in</b> · pass <b>demo1234</b></div>
+  </div>
+</div>
+
+<!-- ===================== MAIN APP (hidden until login) ===================== -->
+<div id="app" style="display:none;">
+
+<!-- API KEY BANNER -->
+<div id="apikey-banner">
+  ⚠ Anthropic API Key required for AI features &nbsp;
+  <input id="apikey-input" type="password" placeholder="sk-ant-api03-..." oninput="saveApiKey(this.value)" />
+  &nbsp;
+  <button id="apikey-save" onclick="confirmApiKey()">Save Key</button>
+  <span id="apikey-status" style="margin-left:8px; font-size:11px; color:#4ade80; display:none;">✓ Key saved</span>
+</div>
+
+<!-- TOP NAV -->
+<div id="topnav">
+  <div class="nav-brand">
+    <div class="nav-mark">C</div>
+    <div class="nav-name serif">ClaimIQ</div>
+    <div class="nav-badge">ENTERPRISE</div>
+  </div>
+  <nav class="nav-links">
+    <a class="nav-link active" data-page="command" onclick="switchPage('command', this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Command Center
+    </a>
+    <a class="nav-link" data-page="priorauth" onclick="switchPage('priorauth', this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Prior Auth
+    </a>
+    <a class="nav-link" data-page="denials" onclick="switchPage('denials', this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Denials &amp; Appeals
+    </a>
+    <a class="nav-link" data-page="upload" onclick="switchPage('upload', this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+      Upload Claims
+    </a>
+  </nav>
+  <div class="nav-right">
+    <div class="nav-search-wrap">
+      <svg class="nav-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="nav-search" placeholder="Search patient, claim, UHID…" />
+    </div>
+    <div class="nav-avatar" id="nav-avatar">DN</div>
+    <button class="nav-logout" onclick="doLogout()">Sign Out</button>
+  </div>
+</div>
+
+<!-- SUBBAR -->
+<div id="subbar">
+  <div class="subbar-breadcrumb">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span class="hospital" id="subbar-hospital">Aashka Multispeciality, Gandhinagar</span>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    <span>FY 25–26 Q3</span>
+  </div>
+  <div style="flex:1"></div>
+  <label style="font-size:11px;color:#5a6478;">Period</label>
+  <select class="filter-select"><option>FY 25–26 Q3</option><option>This Month</option><option>Last 30 days</option><option>YTD</option></select>
+  <label style="font-size:11px;color:#5a6478;">TPA</label>
+  <select class="filter-select" id="filter-tpa"><option>All TPAs</option><option>MDIndia</option><option>Medi Assist</option><option>Raksha TPA</option><option>Paramount</option><option>Vidal Health</option><option>Star Health</option><option>HDFC Ergo</option></select>
+  <label style="font-size:11px;color:#5a6478;">Dept</label>
+  <select class="filter-select"><option>All Departments</option><option>Cardiology</option><option>Orthopedics</option><option>General Surgery</option><option>Oncology</option><option>Nephrology</option><option>ICU</option></select>
+  <button class="btn-secondary" style="padding:5px 10px; font-size:11px;" onclick="exportCSV()">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Export
+  </button>
+</div>
+
+<!-- ===================== PAGE: COMMAND CENTER ===================== -->
+<div class="page active" id="page-command">
+
+  <!-- NL QUERY BAR -->
+  <div class="nl-bar">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a574" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    <input class="nl-input" id="nl-input" placeholder="Ask: Which TPA has the highest denial rate? Show claims over ₹3L denied this month…" onkeydown="if(event.key==='Enter') askNL()" />
+    <button class="btn-primary" style="padding:6px 14px; font-size:12px;" onclick="askNL()" id="nl-btn">Ask</button>
+  </div>
+  <div class="nl-answer" id="nl-answer"></div>
+
+  <!-- KPI GRID -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Clean Claim Rate</div>
+      <div class="kpi-value mono">87.4%</div>
+      <div class="kpi-meta"><span class="kpi-target">Target ≥92%</span><span class="kpi-delta-good mono">▲ +1.2</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">AR Days</div>
+      <div class="kpi-value mono">52</div>
+      <div class="kpi-meta"><span class="kpi-target">Target ≤45</span><span class="kpi-delta-good mono">▼ -3</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Denial Rate</div>
+      <div class="kpi-value mono" style="color:#f87171">14.8%</div>
+      <div class="kpi-meta"><span class="kpi-target">Target ≤10%</span><span class="kpi-delta-bad mono">▲ +0.8</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Prior Auth TAT</div>
+      <div class="kpi-value mono">18.2h</div>
+      <div class="kpi-meta"><span class="kpi-target">Target ≤12h</span><span class="kpi-delta-good mono">▼ -2.1</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Net Collection</div>
+      <div class="kpi-value mono" style="color:#4ade80">79.3%</div>
+      <div class="kpi-meta"><span class="kpi-target">Target ≥85%</span><span class="kpi-delta-good mono">▲ +0.4</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Cash at Risk</div>
+      <div class="kpi-value mono" style="color:#f87171">₹59.2L</div>
+      <div class="kpi-meta"><span class="kpi-target">Target &lt;₹40L</span><span class="kpi-delta-bad mono">▲ +₹8L</span></div>
+    </div>
+  </div>
+
+  <!-- ROW 2: REVENUE TREND + AR AGING -->
+  <div class="row-2-1">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Revenue Performance — 6 Month Trend</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5a6478" stroke-width="2" style="cursor:pointer"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </div>
+      <div class="p16" style="padding-bottom:20px;">
+        <div style="display:flex; gap:16px; margin-bottom:12px; font-size:11px;">
+          <span style="display:flex;align-items:center;gap:5px;color:#8892a8;"><span style="width:12px;height:3px;background:#d4a574;display:inline-block;border-radius:2px;"></span>Billed</span>
+          <span style="display:flex;align-items:center;gap:5px;color:#8892a8;"><span style="width:12px;height:3px;background:#60a5fa;display:inline-block;border-radius:2px;"></span>Collected</span>
+          <span style="display:flex;align-items:center;gap:5px;color:#8892a8;"><span style="width:12px;height:3px;background:#f87171;display:inline-block;border-radius:2px;"></span>Denied</span>
+        </div>
+        <div class="bar-chart" id="revenue-chart"></div>
+        <div style="display:flex; justify-content:space-around; margin-top:6px;">
+          <span class="bar-label">May</span><span class="bar-label">Jun</span><span class="bar-label">Jul</span><span class="bar-label">Aug</span><span class="bar-label">Sep</span><span class="bar-label">Oct</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">AR Aging Buckets</span></div>
+      <div class="p16">
+        <div id="ar-aging"></div>
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid #1e2640;font-size:11px;color:#f87171;display:flex;align-items:center;gap:6px;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          ₹27.4L at IRDAI 90-day filing risk
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3: TPA MATRIX + ACTION QUEUE -->
+  <div class="row-14-1">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">TPA Performance Matrix</span></div>
+      <table class="tpa-table">
+        <thead><tr><th>TPA</th><th>Denial %</th><th>Avg TAT (h)</th><th>Outstanding</th><th>Health</th></tr></thead>
+        <tbody id="tpa-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Action Queue</span>
+        <span style="font-size:11px;color:#f87171;font-weight:600;">4 urgent</span>
+      </div>
+      <div>
+        <div class="action-item">
+          <div class="action-icon" style="background:rgba(248,113,113,0.1);">⚠</div>
+          <div><div class="action-title">12 claims near IRDAI 90-day limit</div><div class="action-sub">₹18.4L cumulative · File by Nov 18</div></div>
+        </div>
+        <div class="action-item">
+          <div class="action-icon" style="background:rgba(251,191,36,0.1);">📊</div>
+          <div><div class="action-title">Medi Assist denial spike +34%</div><div class="action-sub">Mostly package deduction · review contract</div></div>
+        </div>
+        <div class="action-item">
+          <div class="action-icon" style="background:rgba(96,165,250,0.1);">📄</div>
+          <div><div class="action-title">8 appeals eligible, deadline &lt;7d</div><div class="action-sub">Est. recovery ₹6.2L · avg win 71%</div></div>
+        </div>
+        <div class="action-item">
+          <div class="action-icon" style="background:rgba(251,191,36,0.1);">⏱</div>
+          <div><div class="action-title">3 prior auths breached SLA</div><div class="action-sub">ICU cases · escalate to DMO</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE: PRIOR AUTH ===================== -->
+<div id="page-priorauth">
+  <!-- Patient list -->
+  <div class="patient-list">
+    <div class="panel-header" style="border-bottom:1px solid #1e2640;">
+      <span class="panel-title">Patient Queue</span>
+      <span class="mono" style="font-size:11px;color:#d4a574;" id="queue-count">5</span>
+    </div>
+    <div id="patient-list-items"></div>
+  </div>
+
+  <!-- Auth workspace -->
+  <div class="auth-main" id="auth-main"></div>
+
+  <!-- TPA chat -->
+  <div class="tpa-chat">
+    <div class="panel-header" style="border-bottom:1px solid #1e2640;">
+      <div>
+        <div class="panel-title">TPA Communication</div>
+        <div style="font-size:12px;color:#e4e7ee;margin-top:2px;" id="tpa-chat-header">MDIndia · MD-GRP-88412</div>
+      </div>
+    </div>
+    <div class="tpa-chat-messages" id="tpa-messages">
+      <div class="chat-msg tpa"><div class="chat-from tpa">TPA <span class="chat-time">14:22</span></div><div class="chat-text">Received pre-auth request. Reviewing.</div></div>
+      <div class="chat-msg tpa"><div class="chat-from tpa">TPA <span class="chat-time">15:48</span></div><div class="chat-text">Please share angiography report and echo findings for the claim to proceed.</div></div>
+      <div class="chat-msg hospital"><div class="chat-from hospital">Hospital <span class="chat-time">16:05</span></div><div class="chat-text">Angiography report attached. Echo being uploaded shortly.</div></div>
+      <div class="chat-msg tpa"><div class="chat-from tpa">TPA <span class="chat-time">17:12</span></div><div class="chat-text">Query: Please clarify if patient has any prior cardiac intervention history.</div></div>
+    </div>
+    <div class="tpa-reply">
+      <textarea placeholder="Reply to TPA…" style="width:100%;background:#0a0e1a;border:1px solid #1e2640;color:#e4e7ee;padding:10px;font-size:12px;border-radius:4px;outline:none;resize:none;min-height:60px;font-family:inherit;"></textarea>
+      <button class="btn-primary" style="width:100%;margin-top:8px;justify-content:center;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Send Reply
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE: DENIALS & APPEALS ===================== -->
+<div class="page" id="page-denials">
+  <!-- Stats -->
+  <div class="denial-stats">
+    <div class="stat-card"><div class="stat-label">Total Denied Value</div><div class="stat-value mono" style="color:#f87171" id="denial-total">₹19.84L</div></div>
+    <div class="stat-card"><div class="stat-label">Recoverable Est.</div><div class="stat-value mono" style="color:#4ade80" id="denial-recoverable">₹12.70L</div><div class="stat-sub">64% weighted win prob</div></div>
+    <div class="stat-card"><div class="stat-label">Appeals Overdue</div><div class="stat-value mono" style="color:#fbbf24">3</div><div class="stat-sub">File within 48h</div></div>
+    <div class="stat-card"><div class="stat-label">Avg Appeal Win Rate</div><div class="stat-value mono" style="color:#60a5fa">67%</div><div class="stat-sub">Last 90 days</div></div>
+  </div>
+
+  <!-- Kanban -->
+  <div class="kanban" id="kanban-board"></div>
+
+  <!-- Appeal workspace or empty state -->
+  <div id="appeal-area">
+    <div class="empty-state">Click any claim card above to open the appeal workspace.</div>
+  </div>
+</div>
+
+<!-- ===================== PAGE: UPLOAD CLAIMS ===================== -->
+<div id="page-upload">
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:24px;">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Upload Denied Claims (CSV)</span></div>
+      <div class="p16">
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('csv-file').click()" ondragover="handleDragOver(event)" ondrop="handleDrop(event)" ondragleave="this.classList.remove('dragover')">
+          <input type="file" id="csv-file" accept=".csv" onchange="handleCSVUpload(event)" />
+          <div class="upload-icon">📂</div>
+          <div class="upload-title">Drop your denied claims CSV here</div>
+          <div class="upload-sub">Export from your HIS/billing system as CSV<br/>Required columns: Claim ID, Patient, TPA, Amount, Denial Reason</div>
+          <button class="btn-primary upload-btn" onclick="event.stopPropagation(); document.getElementById('csv-file').click()">Choose File</button>
+        </div>
+        <div style="margin-top:16px; padding:14px; background:#0a0e1a; border-radius:6px; font-size:12px; color:#5a6478; line-height:1.6;">
+          <div style="font-weight:600; color:#8892a8; margin-bottom:6px;">Expected CSV Format:</div>
+          <code class="mono" style="font-size:11px; color:#d4a574;">Claim_ID, Patient_Name, TPA, Amount, Status, Denial_Reason, Days_Since_Denial</code>
+          <div style="margin-top:8px;">
+            <button class="btn-secondary" style="font-size:11px; padding:5px 10px;" onclick="downloadSampleCSV()">⬇ Download Sample CSV</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Upload Summary</span></div>
+      <div class="p16" id="upload-summary">
+        <div style="color:#5a6478; font-size:13px; text-align:center; padding:40px 0;">
+          No file uploaded yet.<br/>Upload a CSV to see summary.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="csv-preview-area" style="display:none;">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Claims Preview</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span style="font-size:11px;color:#5a6478;" id="csv-row-count"></span>
+          <button class="btn-primary" style="padding:5px 12px; font-size:11px;" onclick="importToBoard()">Import to Denials Board →</button>
+        </div>
+      </div>
+      <div class="csv-table-wrap">
+        <table class="csv-table" id="csv-preview-table"></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div id="footer">
+  <span><span class="status-dot"></span>All systems operational</span>
+  <span>SOC 2 Type II · HIPAA · DPDP 2023</span>
+  <span>AES-256 · TLS 1.3</span>
+  <span>Data residency: Mumbai (ap-south-1)</span>
+  <div style="flex:1"></div>
+  <span class="mono">v4.0.0 · build 5001</span>
+</div>
+
+</div><!-- /app -->
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+let currentUser = null;
+let anthropicKey = localStorage.getItem('claimiq_api_key') || '';
+let uploadedClaims = [];
+
+const PATIENTS = [
+  { uhid:"AAS/24/0892", name:"Rameshbhai Patel", age:58, dept:"Cardiology", tpa:"MDIndia", policy:"MD-GRP-88412", sumInsured:500000, roomCap:5000, diagnosis:"Acute MI, triple vessel disease", procedure:"CABG" },
+  { uhid:"AAS/24/0893", name:"Kiranben Shah", age:62, dept:"Orthopedics", tpa:"Medi Assist", policy:"MA-CORP-1129", sumInsured:300000, roomCap:4000, diagnosis:"Osteoarthritis B/L knee", procedure:"TKR Bilateral" },
+  { uhid:"AAS/24/0894", name:"Suresh Chavda", age:45, dept:"General Surgery", tpa:"Raksha TPA", policy:"RKS-IND-4421", sumInsured:200000, roomCap:3000, diagnosis:"Inguinal hernia", procedure:"Laparoscopic hernioplasty" },
+  { uhid:"AAS/24/0895", name:"Meenaben Desai", age:71, dept:"Oncology", tpa:"Star Health", policy:"SH-SNR-7712", sumInsured:1000000, roomCap:7500, diagnosis:"Ca Breast stage II", procedure:"MRM + Chemotherapy" },
+  { uhid:"AAS/24/0896", name:"Jignesh Mehta", age:39, dept:"Nephrology", tpa:"Paramount", policy:"PRM-CORP-2201", sumInsured:400000, roomCap:4500, diagnosis:"Renal calculus 18mm", procedure:"RIRS" },
+];
+
+let CLAIMS = [
+  { id:"CLM-24-11021", patient:"Rameshbhai Patel", tpa:"MDIndia", amount:385000, status:"denied", reason:"Documentation insufficient", days:12, winProb:0.82 },
+  { id:"CLM-24-11022", patient:"Kiranben Shah", tpa:"Medi Assist", amount:295000, status:"denied", reason:"Package deduction", days:8, winProb:0.67 },
+  { id:"CLM-24-11023", patient:"Suresh Chavda", tpa:"Raksha TPA", amount:68000, status:"query", reason:"Pre-existing condition", days:3, winProb:0.45 },
+  { id:"CLM-24-11024", patient:"Meenaben Desai", tpa:"Star Health", amount:612000, status:"approved", reason:"-", days:2, winProb:null },
+  { id:"CLM-24-11025", patient:"Jignesh Mehta", tpa:"Paramount", amount:142000, status:"denied", reason:"Room rent cap exceeded", days:15, winProb:0.71 },
+  { id:"CLM-24-11026", patient:"Anita Joshi", tpa:"MDIndia", amount:89000, status:"denied", reason:"Non-medical expense", days:22, winProb:0.58 },
+  { id:"CLM-24-11027", patient:"Vikram Trivedi", tpa:"Vidal Health", amount:215000, status:"query", reason:"Documentation insufficient", days:5, winProb:0.63 },
+  { id:"CLM-24-11028", patient:"Priya Modi", tpa:"HDFC Ergo", amount:178000, status:"denied", reason:"Policy sub-limit breached", days:18, winProb:0.41 },
+];
+
+const TPA_PERFORMANCE = [
+  { tpa:"MDIndia", denialRate:18, avgTAT:54, outstandingCr:2.4 },
+  { tpa:"Medi Assist", denialRate:22, avgTAT:72, outstandingCr:3.1 },
+  { tpa:"Raksha TPA", denialRate:14, avgTAT:48, outstandingCr:1.8 },
+  { tpa:"Paramount", denialRate:11, avgTAT:42, outstandingCr:1.2 },
+  { tpa:"Vidal Health", denialRate:16, avgTAT:60, outstandingCr:2.0 },
+  { tpa:"Star Health", denialRate:9, avgTAT:36, outstandingCr:0.9 },
+  { tpa:"HDFC Ergo", denialRate:13, avgTAT:50, outstandingCr:1.5 },
+];
+
+const REVENUE_TREND = [
+  { month:"May", billed:24500000, collected:18200000, denied:2100000 },
+  { month:"Jun", billed:26100000, collected:19400000, denied:2450000 },
+  { month:"Jul", billed:28300000, collected:20800000, denied:2890000 },
+  { month:"Aug", billed:27800000, collected:21500000, denied:2340000 },
+  { month:"Sep", billed:29500000, collected:22900000, denied:2680000 },
+  { month:"Oct", billed:31200000, collected:24100000, denied:2420000 },
+];
+
+const AR_AGING = [
+  { bucket:"0–30d", value:8420000 },
+  { bucket:"31–60d", value:5210000 },
+  { bucket:"61–90d", value:3180000 },
+  { bucket:"90+d", value:2740000 },
+];
+
+const DEMO_USERS = {
+  'admin@aashka.in': { pass:'demo1234', hospital:'AASHKA-GJ', name:'Dr. Nimavat', initials:'DN' },
+  'finance@aashka.in': { pass:'finance123', hospital:'AASHKA-GJ', name:'Finance Manager', initials:'FM' },
+};
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const fmtINR = n => {
+  if (n >= 10000000) return `₹${(n/10000000).toFixed(2)}Cr`;
+  if (n >= 100000) return `₹${(n/100000).toFixed(1)}L`;
+  if (n >= 1000) return `₹${(n/1000).toFixed(0)}K`;
+  return `₹${n}`;
+};
+
+const toast = (msg, type='info') => {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  t.style.borderColor = type==='success' ? '#4ade80' : type==='error' ? '#f87171' : '#1e2640';
+  t.style.color = type==='success' ? '#4ade80' : type==='error' ? '#f87171' : '#e4e7ee';
+  setTimeout(() => t.style.display='none', 3000);
+};
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+function doLogin() {
+  const hospital = document.getElementById('login-hospital').value.trim().toUpperCase();
+  const user = document.getElementById('login-user').value.trim().toLowerCase();
+  const pass = document.getElementById('login-pass').value;
+  const err = document.getElementById('login-error');
+  const u = DEMO_USERS[user];
+  if (u && u.pass === pass && u.hospital === hospital) {
+    currentUser = { ...u, email: user };
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('nav-avatar').textContent = u.initials;
+    initApp();
+  } else {
+    err.style.display = 'block';
+  }
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+// Allow Enter key on login
+document.addEventListener('keydown', e => {
+  if (e.key==='Enter' && document.getElementById('auth-screen').style.display !== 'none') doLogin();
+});
+
+/* ============================================================
+   API KEY
+   ============================================================ */
+function saveApiKey(val) { anthropicKey = val; }
+function confirmApiKey() {
+  if (anthropicKey.startsWith('sk-ant')) {
+    localStorage.setItem('claimiq_api_key', anthropicKey);
+    document.getElementById('apikey-status').style.display = 'inline';
+    document.getElementById('apikey-banner').style.background = 'rgba(74,222,128,0.05)';
+    document.getElementById('apikey-banner').style.borderBottomColor = '#4ade80';
+    toast('API key saved successfully', 'success');
+  } else {
+    toast('Invalid key format. Must start with sk-ant', 'error');
+  }
+}
+
+// Pre-fill if key exists
+if (anthropicKey) {
+  document.getElementById('apikey-input').value = anthropicKey;
+  document.getElementById('apikey-status').style.display = 'inline';
+}
+
+/* ============================================================
+   CLAUDE API CALL (direct — no backend needed)
+   ============================================================ */
+async function callClaude({ messages, max_tokens = 1000 }) {
+  if (!anthropicKey) {
+    toast('Enter your Anthropic API key in the banner above', 'error');
+    throw new Error('No API key');
+  }
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': anthropicKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens, messages }),
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw new Error(e.error?.message || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return data.content.filter(c=>c.type==='text').map(c=>c.text).join('');
+}
+
+/* ============================================================
+   PAGE ROUTING
+   ============================================================ */
+function switchPage(page, el) {
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  el.classList.add('active');
+  // Hide all pages
+  document.querySelectorAll('.page, #page-priorauth, #page-upload').forEach(p => {
+    p.classList.remove('active');
+    if (p.id === 'page-priorauth') p.style.display = 'none';
+    else p.style.display = '';
+  });
+  if (page === 'priorauth') {
+    document.getElementById('page-priorauth').style.display = 'grid';
+  } else {
+    const el2 = document.getElementById('page-' + page);
+    if (el2) { el2.style.display = 'block'; el2.classList.add('active'); }
+  }
+}
+
+/* ============================================================
+   INIT APP
+   ============================================================ */
+function initApp() {
+  renderRevenueChart();
+  renderARaging();
+  renderTPAMatrix();
+  renderPatientList();
+  renderKanban();
+}
+
+/* ============================================================
+   COMMAND CENTER
+   ============================================================ */
+function renderRevenueChart() {
+  const container = document.getElementById('revenue-chart');
+  const maxVal = Math.max(...REVENUE_TREND.map(d => d.billed));
+  container.innerHTML = REVENUE_TREND.map(d => {
+    const bH = Math.round((d.billed / maxVal) * 120);
+    const cH = Math.round((d.collected / maxVal) * 120);
+    const dH = Math.round((d.denied / maxVal) * 120);
+    return `<div class="bar-col">
+      <div class="bar-group" style="height:120px;">
+        <div class="bar-seg" style="width:18px;height:${bH}px;background:#d4a574;" title="Billed: ${fmtINR(d.billed)}"></div>
+        <div class="bar-seg" style="width:18px;height:${cH}px;background:#60a5fa;" title="Collected: ${fmtINR(d.collected)}"></div>
+        <div class="bar-seg" style="width:10px;height:${dH}px;background:#f87171;" title="Denied: ${fmtINR(d.denied)}"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderARaging() {
+  const total = AR_AGING.reduce((s,x) => s+x.value, 0);
+  const colors = ['#4ade80','#60a5fa','#fbbf24','#f87171'];
+  document.getElementById('ar-aging').innerHTML = AR_AGING.map((b,i) => `
+    <div class="aging-row">
+      <div class="aging-meta">
+        <span style="color:#8892a8;">${b.bucket}</span>
+        <span class="mono" style="font-weight:600;">${fmtINR(b.value)}</span>
+      </div>
+      <div class="aging-track"><div class="aging-fill" style="width:${(b.value/total*100).toFixed(1)}%;background:${colors[i]};"></div></div>
+      <div class="aging-pct">${(b.value/total*100).toFixed(1)}% of outstanding</div>
+    </div>`).join('');
+}
+
+function renderTPAMatrix() {
+  document.getElementById('tpa-tbody').innerHTML = TPA_PERFORMANCE.map(t => {
+    const health = t.denialRate < 12 ? 'good' : t.denialRate < 20 ? 'warn' : 'bad';
+    const hc = health === 'good' ? '#4ade80' : health === 'warn' ? '#fbbf24' : '#f87171';
+    const hl = health === 'good' ? 'Healthy' : health === 'warn' ? 'Monitor' : 'Critical';
+    return `<tr>
+      <td>${t.tpa}</td>
+      <td class="mono">${t.denialRate}%</td>
+      <td class="mono">${t.avgTAT}</td>
+      <td class="mono">₹${t.outstandingCr}Cr</td>
+      <td><span class="health-dot" style="background:${hc};"></span><span style="color:${hc};font-size:11px;font-weight:500;">${hl}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ============================================================
+   NL ANALYTICS
+   ============================================================ */
+async function askNL() {
+  const q = document.getElementById('nl-input').value.trim();
+  if (!q) return;
+  const btn = document.getElementById('nl-btn');
+  const ans = document.getElementById('nl-answer');
+  btn.disabled = true; btn.textContent = 'Thinking…';
+  ans.style.display = 'none';
+  try {
+    const context = JSON.stringify({ claims: CLAIMS, tpa_performance: TPA_PERFORMANCE, ar_aging: AR_AGING });
+    const text = await callClaude({
+      max_tokens: 600,
+      messages: [{ role:'user', content:`You are the RCM analytics assistant for Aashka Hospital. Answer concisely (max 4 sentences) using only the data below. Use ₹ formatting and be specific.\n\nDATA:\n${context}\n\nQUESTION: ${q}` }]
+    });
+    ans.innerHTML = `<span style="font-size:11px;color:#d4a574;font-weight:600;letter-spacing:0.05em;display:block;margin-bottom:6px;">ANALYTICS ENGINE</span>${text}`;
+    ans.style.display = 'block';
+  } catch(e) {
+    ans.innerHTML = `<span style="color:#f87171;">Error: ${e.message}</span>`;
+    ans.style.display = 'block';
+  }
+  btn.disabled = false; btn.textContent = 'Ask';
+}
+
+/* ============================================================
+   PRIOR AUTH
+   ============================================================ */
+let selectedPatientIdx = 0;
+
+function renderPatientList() {
+  const list = document.getElementById('patient-list-items');
+  list.innerHTML = PATIENTS.map((p,i) => `
+    <div class="patient-item ${i===selectedPatientIdx?'active':''}" onclick="selectPatient(${i})">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span class="patient-name">${p.name}</span>
+        <span class="mono" style="font-size:10px;color:#5a6478;">${p.age}y</span>
+      </div>
+      <div class="patient-uhid mono">${p.uhid}</div>
+      <div class="patient-meta">
+        <span style="font-size:11px;color:#8892a8;">${p.tpa}</span>
+        <span class="sla-badge">SLA 4h 22m</span>
+      </div>
+    </div>`).join('');
+  renderAuthMain(PATIENTS[selectedPatientIdx]);
+}
+
+function selectPatient(idx) {
+  selectedPatientIdx = idx;
+  document.querySelectorAll('.patient-item').forEach((el,i) => el.classList.toggle('active', i===idx));
+  document.getElementById('tpa-chat-header').textContent = `${PATIENTS[idx].tpa} · ${PATIENTS[idx].policy}`;
+  renderAuthMain(PATIENTS[idx]);
+}
+
+function renderAuthMain(p) {
+  document.getElementById('auth-main').innerHTML = `
+    <div style="margin-bottom:16px;">
+      <div style="font-size:11px;color:#5a6478;margin-bottom:4px;">PRIOR AUTHORIZATION · ${p.uhid}</div>
+      <div class="serif" style="font-size:22px;font-weight:600;">${p.name}</div>
+      <div style="font-size:13px;color:#8892a8;margin-top:2px;">${p.age}y · ${p.dept} · Admitted 2h ago</div>
+    </div>
+
+    <div class="panel mb16">
+      <div class="panel-header"><span class="panel-title">Policy &amp; Coverage</span></div>
+      <div class="p16">
+        <div class="grid-4" style="margin-bottom:0;">
+          <div><div style="font-size:10px;color:#5a6478;margin-bottom:3px;">TPA</div><div style="font-size:13px;font-weight:500;">${p.tpa}</div></div>
+          <div><div style="font-size:10px;color:#5a6478;margin-bottom:3px;">Policy #</div><div class="mono" style="font-size:12px;">${p.policy}</div></div>
+          <div><div style="font-size:10px;color:#5a6478;margin-bottom:3px;">Sum Insured</div><div class="mono" style="font-size:13px;font-weight:500;color:#4ade80;">${fmtINR(p.sumInsured)}</div></div>
+          <div><div style="font-size:10px;color:#5a6478;margin-bottom:3px;">Room Rent Cap</div><div class="mono" style="font-size:13px;">₹${p.roomCap.toLocaleString()}/day</div></div>
+        </div>
+      </div>
+      <div class="policy-alert">⚠ Sub-limit: Cardiac procedures capped at 60% of SI · PED waiting period: satisfied</div>
+    </div>
+
+    <div class="panel mb16">
+      <div class="panel-header">
+        <span class="panel-title">Clinical Summary</span>
+        <button class="btn-ai" onclick="suggestCodes('${p.diagnosis}','${p.procedure}','${p.dept}')" id="code-btn">
+          ✦ AI Code Suggest
+        </button>
+      </div>
+      <div class="p16">
+        <div style="margin-bottom:12px;"><div style="font-size:10px;color:#5a6478;margin-bottom:4px;">DIAGNOSIS</div><div style="font-size:13px;">${p.diagnosis}</div></div>
+        <div style="margin-bottom:12px;"><div style="font-size:10px;color:#5a6478;margin-bottom:4px;">PROCEDURE PLANNED</div><div style="font-size:13px;">${p.procedure}</div></div>
+        <div id="code-result"></div>
+      </div>
+    </div>
+
+    <div class="panel mb16">
+      <div class="panel-header"><span class="panel-title">Document Checklist</span><span class="mono" style="font-size:11px;color:#5a6478;">4/6 complete</span></div>
+      ${[
+        {name:'Admission form',status:'accepted'},
+        {name:'Policy copy',status:'accepted'},
+        {name:"Treating doctor's note",status:'accepted'},
+        {name:'Investigation reports',status:'pending'},
+        {name:'Pre-auth form (TPA)',status:'missing'},
+        {name:'Consent form',status:'accepted'},
+      ].map(d => {
+        const color = d.status==='accepted' ? '#4ade80' : d.status==='pending' ? '#fbbf24' : '#f87171';
+        const icon = d.status==='accepted' ? '✓' : d.status==='pending' ? '⏱' : '✗';
+        return `<div class="doc-row">
+          <span style="color:${color};">${icon}</span>
+          <span class="doc-name">${d.name}</span>
+          <span class="doc-status" style="color:${color};">${d.status}</span>
+          ${d.status==='missing' ? `<button class="btn-primary" style="padding:4px 10px;font-size:11px;">Upload</button>` : ''}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="flex-gap8">
+      <button class="btn-primary">Submit to ${p.tpa}</button>
+      <button class="btn-secondary">Save Draft</button>
+      <button class="btn-secondary">Escalate to DMO</button>
+      <button class="btn-secondary">Request Ward Docs</button>
+    </div>`;
+}
+
+async function suggestCodes(diagnosis, procedure, dept) {
+  const btn = document.getElementById('code-btn');
+  const res = document.getElementById('code-result');
+  if (!btn || !res) return;
+  btn.disabled = true; btn.textContent = '✦ Analyzing…';
+  try {
+    const text = await callClaude({
+      max_tokens: 500,
+      messages: [{ role:'user', content:`You are a medical coding assistant for Indian hospital RCM. Suggest ICD-10 codes AND CGHS package codes.
+
+Diagnosis: ${diagnosis}
+Procedure: ${procedure}
+Department: ${dept}
+
+Respond ONLY in this exact JSON format (no markdown, no code fences):
+{"icd10":[{"code":"...","desc":"..."}],"cghs":[{"code":"...","desc":"...","rate":"₹..."}],"notes":"one-line coding tip"}` }]
+    });
+    const data = JSON.parse(text.replace(/```json|```/g,'').trim());
+    res.innerHTML = `<div class="code-block">
+      <div style="font-size:11px;font-weight:600;color:#d4a574;margin-bottom:10px;letter-spacing:0.05em;">AI-SUGGESTED CODES — REVIEW BEFORE SUBMITTING</div>
+      ${data.icd10 ? `<div class="code-section-title">ICD-10</div>${data.icd10.map(c=>`<div class="code-row"><span class="code-val mono">${c.code}</span><span>${c.desc}</span></div>`).join('')}<br/>` : ''}
+      ${data.cghs ? `<div class="code-section-title">CGHS PACKAGE</div>${data.cghs.map(c=>`<div class="code-row"><span class="code-val mono">${c.code}</span><span style="flex:1;">${c.desc}</span><span class="code-rate mono">${c.rate}</span></div>`).join('')}` : ''}
+      ${data.notes ? `<div style="font-size:11px;color:#8892a8;font-style:italic;margin-top:8px;">💡 ${data.notes}</div>` : ''}
+    </div>`;
+  } catch(e) {
+    res.innerHTML = `<div style="color:#f87171;font-size:12px;margin-top:8px;">Error: ${e.message}</div>`;
+  }
+  btn.disabled = false; btn.textContent = '✦ AI Code Suggest';
+}
+
+/* ============================================================
+   DENIALS KANBAN
+   ============================================================ */
+const STAGES = [
+  { id:'new', label:'New Denial', color:'#f87171' },
+  { id:'review', label:'Under Review', color:'#fbbf24' },
+  { id:'drafted', label:'Appeal Drafted', color:'#60a5fa' },
+  { id:'submitted', label:'Submitted to TPA', color:'#d4a574' },
+  { id:'closed', label:'Closed', color:'#4ade80' },
+];
+
+function getStageMap() {
+  const denied = CLAIMS.filter(c => c.status === 'denied' || c.status === 'query');
+  return {
+    new: denied.slice(0,2),
+    review: denied.slice(2,4),
+    drafted: CLAIMS.filter(c => c.id === 'CLM-24-11025'),
+    submitted: CLAIMS.filter(c => c.id === 'CLM-24-11026'),
+    closed: CLAIMS.filter(c => c.id === 'CLM-24-11027' || c.id === 'CLM-24-11028'),
+  };
+}
+
+function renderKanban() {
+  const sm = getStageMap();
+  document.getElementById('kanban-board').innerHTML = STAGES.map(s => {
+    const cards = sm[s.id] || [];
+    return `<div class="kanban-col">
+      <div class="kanban-header">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:6px;height:6px;border-radius:50%;background:${s.color};display:inline-block;"></span>
+          <span class="kanban-stage">${s.label}</span>
+        </div>
+        <span class="kanban-count mono">${cards.length}</span>
+      </div>
+      <div style="padding:4px;">
+        ${cards.map(c => `
+          <div class="claim-card" onclick="openAppeal('${c.id}')">
+            <div class="claim-id mono">${c.id}</div>
+            <div class="claim-patient">${c.patient}</div>
+            <div class="claim-tpa">${c.tpa} · ${c.reason}</div>
+            <div class="claim-footer">
+              <span class="claim-amount">${fmtINR(c.amount)}</span>
+              ${c.winProb ? `<span style="font-size:10px;" class="${c.winProb>0.65?'win-high':c.winProb>0.45?'win-med':'win-low'}">Win ${Math.round(c.winProb*100)}%</span>` : ''}
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openAppeal(claimId) {
+  const c = CLAIMS.find(x => x.id === claimId);
+  if (!c || !c.winProb) return;
+  document.getElementById('appeal-area').innerHTML = `
+    <div class="appeal-workspace">
+      <div class="denial-detail">
+        <div class="panel-header">
+          <span class="panel-title">Denial Details</span>
+          <span style="cursor:pointer;color:#5a6478;" onclick="document.getElementById('appeal-area').innerHTML='<div class=\\'empty-state\\'>Click any claim card above to open the appeal workspace.</div>'">✕</span>
+        </div>
+        <div class="p16">
+          <div class="mono" style="font-size:11px;color:#5a6478;margin-bottom:4px;">${c.id}</div>
+          <div class="serif" style="font-size:18px;font-weight:600;margin-bottom:10px;">${c.patient}</div>
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div><div style="font-size:10px;color:#5a6478;margin-bottom:3px;">TPA</div><div style="font-size:13px;font-weight:500;">${c.tpa}</div></div>
+            <div><div style="font-size:10px;color:#5a6478;margin-bottom:3px;">Denied Amount</div><div class="mono" style="font-size:14px;font-weight:600;color:#f87171;">${fmtINR(c.amount)}</div></div>
+            <div><div style="font-size:10px;color:#5a6478;margin-bottom:3px;">Days Since Denial</div><div class="mono" style="font-size:13px;">${c.days}d</div></div>
+            <div><div style="font-size:10px;color:#5a6478;margin-bottom:3px;">Win Probability</div><div class="mono" style="font-size:13px;font-weight:600;" class="${c.winProb>0.65?'win-high':'win-med'}">${Math.round(c.winProb*100)}%</div></div>
+          </div>
+          <div class="denial-reason-box">
+            <div style="font-size:10px;color:#5a6478;margin-bottom:4px;letter-spacing:0.05em;">DENIAL REASON</div>
+            <div style="font-size:13px;">${c.reason}</div>
+          </div>
+          <div class="precedent-box" style="margin-top:12px;">
+            <div style="font-size:10px;color:#d4a574;margin-bottom:4px;letter-spacing:0.05em;font-weight:600;">PRECEDENT INTELLIGENCE</div>
+            <div style="font-size:12px;line-height:1.6;">Your hospital has a <strong>${Math.round(c.winProb*100)}%</strong> historical win rate against ${c.tpa} on "${c.reason}". Median recovery cycle: 22 days. Recommended attachments: clinical justification note, senior consultant opinion, CGHS rate reference.</div>
+          </div>
+          <div style="margin-top:16px;font-size:11px;color:#5a6478;">
+            Cost-benefit: Appeal effort ~₹1,200 → Expected recovery ${fmtINR(c.amount * c.winProb)} · <strong style="color:#4ade80;">ROI ${Math.round((c.amount*c.winProb)/1200)}×</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="appeal-composer">
+        <div class="panel-header">
+          <span class="panel-title">Appeal Letter Composer</span>
+          <button class="btn-ai" onclick="draftAppeal('${c.id}')" id="draft-btn-${c.id}">✦ AI Draft Appeal</button>
+        </div>
+        <div class="p16">
+          <textarea class="appeal-textarea" id="appeal-text-${c.id}" placeholder="Appeal letter will appear here. Click 'AI Draft Appeal' to generate, then edit before sending."></textarea>
+          <div class="flex-gap8" style="margin-top:12px;">
+            <button class="btn-primary" onclick="downloadAppeal('${c.id}', '${c.patient}', '${c.tpa}')">
+              ⬇ Download as PDF
+            </button>
+            <button class="btn-secondary" onclick="copyAppeal('${c.id}')">Copy Letter</button>
+            <button class="btn-secondary">Attach Documents</button>
+            <div style="flex:1;"></div>
+            <button class="btn-secondary">Escalate to Ombudsman</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+async function draftAppeal(claimId) {
+  const c = CLAIMS.find(x => x.id === claimId);
+  if (!c) return;
+  const btn = document.getElementById(`draft-btn-${claimId}`);
+  const ta = document.getElementById(`appeal-text-${claimId}`);
+  btn.disabled = true; btn.textContent = '✦ Drafting…';
+  try {
+    const text = await callClaude({
+      max_tokens: 800,
+      messages: [{ role:'user', content:`You are an Indian hospital RCM appeals specialist. Draft a formal appeal letter to a TPA. Use IRDAI-compliant language, cite relevant policy clauses generically, and be firm but professional. Keep to 4 short paragraphs.
+
+Hospital: Aashka Multispeciality, Gandhinagar
+Patient: ${c.patient}
+Claim ID: ${c.id}
+TPA: ${c.tpa}
+Amount: ${fmtINR(c.amount)}
+Denial Reason: ${c.reason}
+Historical win rate on this reason: ${Math.round(c.winProb*100)}%
+
+Output only the letter body, no preamble.` }]
+    });
+    ta.value = text;
+    toast('Appeal letter drafted successfully', 'success');
+  } catch(e) {
+    ta.value = `Error: ${e.message}`;
+  }
+  btn.disabled = false; btn.textContent = '✦ AI Draft Appeal';
+}
+
+/* ============================================================
+   DOWNLOAD APPEAL AS PDF (real working download)
+   ============================================================ */
+function downloadAppeal(claimId, patient, tpa) {
+  const ta = document.getElementById(`appeal-text-${claimId}`);
+  if (!ta || !ta.value.trim()) {
+    toast('Generate the appeal letter first', 'error');
+    return;
+  }
+  const text = ta.value;
+  const today = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'long', year:'numeric' });
+
+  const html = `<!DOCTYPE html>
+<html><head><meta charset="UTF-8"/>
+<style>
+  body { font-family: Georgia, serif; font-size: 12pt; line-height: 1.7; color: #1a1a1a; max-width: 700px; margin: 40px auto; padding: 0 40px; }
+  .header { border-bottom: 2px solid #1a1a1a; padding-bottom: 12px; margin-bottom: 24px; }
+  .hospital { font-size: 16pt; font-weight: bold; }
+  .hospital-sub { font-size: 10pt; color: #555; }
+  .date { float: right; font-size: 11pt; color: #333; }
+  .subject { font-weight: bold; margin: 20px 0; }
+  .body { white-space: pre-wrap; }
+  .footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid #ccc; font-size: 10pt; color: #777; }
+</style>
+</head><body>
+<div class="header">
+  <div class="date">${today}</div>
+  <div class="hospital">Aashka Multispeciality &amp; Super Speciality Hospital</div>
+  <div class="hospital-sub">Gandhinagar, Gujarat · NABH Accredited</div>
+</div>
+<p><strong>To:</strong> The Claims Manager<br/>${tpa}<br/>Subject: Appeal for Denial — ${claimId} / ${patient}</p>
+<p class="subject">Re: Formal Appeal Against Claim Denial — ${claimId}</p>
+<div class="body">${text.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+<div class="footer">
+  <p>Authorized Signatory | Medical Superintendent | Aashka Hospital, Gandhinagar</p>
+  <p>Generated by ClaimIQ Enterprise RCM Platform · ${today}</p>
+</div>
+</body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Appeal_${claimId}_${patient.replace(/ /g,'_')}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Appeal letter downloaded', 'success');
+}
+
+function copyAppeal(claimId) {
+  const ta = document.getElementById(`appeal-text-${claimId}`);
+  if (!ta?.value.trim()) { toast('No letter to copy', 'error'); return; }
+  navigator.clipboard.writeText(ta.value).then(() => toast('Copied to clipboard', 'success'));
+}
+
+/* ============================================================
+   CSV UPLOAD
+   ============================================================ */
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.add('dragover');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.name.endsWith('.csv')) processCSV(file);
+  else toast('Please upload a .csv file', 'error');
+}
+
+function handleCSVUpload(e) {
+  const file = e.target.files[0];
+  if (file) processCSV(file);
+}
+
+function processCSV(file) {
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: true,
+    complete: (results) => {
+      uploadedClaims = results.data;
+      renderCSVPreview(results.data, file.name);
+      renderUploadSummary(results.data);
+      toast(`Loaded ${results.data.length} claims from ${file.name}`, 'success');
+    },
+    error: (e) => toast(`Parse error: ${e.message}`, 'error')
+  });
+}
+
+function renderUploadSummary(data) {
+  const denied = data.filter(r => (r.Status||r.status||'').toLowerCase().includes('denied')).length;
+  const totalAmt = data.reduce((s,r) => s + parseFloat((r.Amount||r.amount||'0').replace(/[₹,]/g,'')||0), 0);
+  const tpas = [...new Set(data.map(r => r.TPA || r.tpa).filter(Boolean))];
+  document.getElementById('upload-summary').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+      <div style="background:#0a0e1a;border-radius:6px;padding:14px;">
+        <div style="font-size:10px;color:#5a6478;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Total Claims</div>
+        <div class="mono" style="font-size:22px;font-weight:600;color:#d4a574;">${data.length}</div>
+      </div>
+      <div style="background:#0a0e1a;border-radius:6px;padding:14px;">
+        <div style="font-size:10px;color:#5a6478;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Denied</div>
+        <div class="mono" style="font-size:22px;font-weight:600;color:#f87171;">${denied}</div>
+      </div>
+      <div style="background:#0a0e1a;border-radius:6px;padding:14px;">
+        <div style="font-size:10px;color:#5a6478;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Total Value</div>
+        <div class="mono" style="font-size:18px;font-weight:600;color:#4ade80;">${fmtINR(totalAmt)}</div>
+      </div>
+      <div style="background:#0a0e1a;border-radius:6px;padding:14px;">
+        <div style="font-size:10px;color:#5a6478;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">TPAs</div>
+        <div class="mono" style="font-size:22px;font-weight:600;">${tpas.length}</div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:#5a6478;">
+      TPAs detected: ${tpas.join(', ')}
+    </div>`;
+}
+
+function renderCSVPreview(data) {
+  if (!data.length) return;
+  const cols = Object.keys(data[0]);
+  document.getElementById('csv-row-count').textContent = `${data.length} rows`;
+  document.getElementById('csv-preview-table').innerHTML = `
+    <thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+    <tbody>${data.slice(0,20).map(row => `<tr>${cols.map(c => {
+      const val = row[c] || '';
+      const lower = val.toLowerCase();
+      const badge = lower.includes('denied') ? '<span class="badge badge-denied">denied</span>'
+                  : lower.includes('approved') ? '<span class="badge badge-approved">approved</span>'
+                  : lower.includes('query') ? '<span class="badge badge-query">query</span>'
+                  : val;
+      return `<td>${badge !== val ? badge : val}</td>`;
+    }).join('')}</tr>`).join('')}</tbody>`;
+  document.getElementById('csv-preview-area').style.display = 'block';
+}
+
+function importToBoard() {
+  if (!uploadedClaims.length) return;
+  const newClaims = uploadedClaims.map((r, i) => ({
+    id: r.Claim_ID || r['Claim ID'] || `UPL-${Date.now()}-${i}`,
+    patient: r.Patient_Name || r.Patient || r.patient || 'Unknown',
+    tpa: r.TPA || r.tpa || 'Unknown',
+    amount: parseFloat((r.Amount || r.amount || '0').replace(/[₹,]/g,'')),
+    status: (r.Status || r.status || 'denied').toLowerCase(),
+    reason: r.Denial_Reason || r['Denial Reason'] || r.denial_reason || 'Unspecified',
+    days: parseInt(r.Days_Since_Denial || r.days || '0'),
+    winProb: 0.55,
+  }));
+  CLAIMS = [...CLAIMS, ...newClaims];
+  renderKanban();
+  switchPage('denials', document.querySelector('[data-page="denials"]'));
+  toast(`${newClaims.length} claims imported to Denials board`, 'success');
+}
+
+function downloadSampleCSV() {
+  const sample = `Claim_ID,Patient_Name,TPA,Amount,Status,Denial_Reason,Days_Since_Denial
+CLM-SMPL-001,Rajesh Kumar,MDIndia,125000,denied,Documentation insufficient,5
+CLM-SMPL-002,Sunita Patel,Medi Assist,89000,denied,Package deduction,12
+CLM-SMPL-003,Anil Sharma,Star Health,245000,denied,Room rent cap exceeded,8
+CLM-SMPL-004,Priya Singh,Raksha TPA,67000,query,Pre-existing condition,3
+CLM-SMPL-005,Mohan Desai,Paramount,312000,denied,Policy sub-limit breached,15`;
+  const blob = new Blob([sample], { type:'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'sample_claims.csv';
+  a.click();
+  toast('Sample CSV downloaded', 'success');
+}
+
+function exportCSV() {
+  const rows = [
+    ['Claim ID','Patient','TPA','Amount','Status','Denial Reason','Days','Win Prob'],
+    ...CLAIMS.map(c => [c.id, c.patient, c.tpa, c.amount, c.status, c.reason, c.days, c.winProb ? Math.round(c.winProb*100)+'%' : 'N/A'])
+  ];
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type:'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ClaimIQ_Export_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  toast('Export downloaded', 'success');
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+// Trigger login on Enter for password field
+document.getElementById('login-pass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>
